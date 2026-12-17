@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MultiCalc AI – Smart Engineering Mathematics Studio</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --panel: #111827;
+      --card: #1f2937;
+      --border: #374151;
+      --text: #f9fafb;
+      --muted: #9ca3af;
+      --accent: #38bdf8;
+      --purple: #a855f7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    header {
+      height: 54px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 0 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 0.6rem; font-weight: 700; font-size: 1.05rem; }
+    .badge {
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      color: #fff;
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .workspace {
+      display: grid;
+      grid-template-columns: 250px 1fr 310px;
+      flex: 1;
+      overflow: hidden;
+    }
+    @media (max-width: 960px) {
+      body { height: auto; overflow: auto; }
+      .workspace { grid-template-columns: 1fr; }
+    }
+    .rail, .inspector {
+      background: var(--panel);
+      padding: 1rem;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .rail { border-right: 1px solid var(--border); }
+    .inspector { border-left: 1px solid var(--border); }
+    .section-title {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 0.4rem;
+    }
+    .preset-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.6rem 0.75rem;
+      border-radius: 7px;
+      cursor: pointer;
+      margin-bottom: 0.45rem;
+      font-size: 0.84rem;
+    }
+    .preset-btn:hover, .preset-btn.active {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+    }
+    .preset-btn small { display: block; color: var(--muted); font-family: monospace; margin-top: 2px; }
+    .viewport {
+      position: relative;
+      background: radial-gradient(circle at center, #111827 0%, #060911 100%);
+      min-height: 440px;
+    }
+    canvas { width: 100%; height: 100%; display: block; cursor: grab; }
+    canvas:active { cursor: grabbing; }
+    .formula-bar {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      background: rgba(17, 24, 39, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.5rem 0.75rem;
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+    .formula-bar span { font-family: monospace; color: var(--accent); font-weight: bold; }
+    .formula-bar input {
+      flex: 1;
+      background: #090d16;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.35rem 0.6rem;
+      border-radius: 5px;
+      font-family: monospace;
+      font-size: 0.9rem;
+    }
+    .formula-bar button {
+      background: var(--accent);
+      color: #090d16;
+      border: none;
+      padding: 0.4rem 0.85rem;
+      border-radius: 5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem;
+      font-size: 0.84rem;
+      line-height: 1.5;
+    }
+    .slider-row { margin-bottom: 0.6rem; }
+    .slider-row label { display: flex; justify-content: space-between; font-size: 0.82rem; margin-bottom: 0.2rem; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .ai-box {
+      background: linear-gradient(180deg, rgba(168,85,247,0.12), rgba(56,189,248,0.08));
+      border: 1px solid rgba(168,85,247,0.4);
+      border-radius: 8px;
+      padding: 0.8rem;
+      font-size: 0.83rem;
+      line-height: 1.5;
+    }
+    .ai-box h4 { color: #d8b4fe; margin-bottom: 0.35rem; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span>MultiCalc AI</span>
+    <span class="badge">Smart Engineering Math Studio</span>
+  </div>
+  <div style="font-size:0.8rem; color:var(--muted);">Client-Side 3D Multivariable Engine</div>
+</header>
+
+<div class="workspace">
+  <aside class="rail">
+    <div>
+      <div class="section-title">Engineering Models</div>
+      <button class="preset-btn active" data-eq="1.5 * exp(-0.8 * (x*x + y*y))" data-name="2D Thermal Hotspot">
+        2D Thermal Hotspot
+        <small>f(x,y) = 1.5·e^(-0.8(x²+y²))</small>
+      </button>
+      <button class="preset-btn" data-eq="0.4 * (x*x - y*y)" data-name="Saddle Stress Surface">
+        Saddle Stress Surface
+        <small>f(x,y) = 0.4(x² - y²)</small>
+      </button>
+      <button class="preset-btn" data-eq="0.9 * cos(1.4*x) * cos(1.4*y)" data-name="Wave Membrane Mode">
+        Wave Membrane Mode
+        <small>f(x,y) = 0.9·cos(1.4x)cos(1.4y)</small>
+      </button>
+      <button class="preset-btn" data-eq="0.35 * (x*x + y*y)" data-name="Paraboloid Cost Bowl">
+        Paraboloid Cost Bowl
+        <small>f(x,y) = 0.35(x² + y²)</small>
+      </button>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Controls</div>
+      <div style="color:var(--muted); font-size:0.8rem;">
+        &bull; <strong>Left Drag:</strong> Orbit 3D Surface<br>
+        &bull; <strong>Scroll Wheel:</strong> Zoom In/Out<br>
+        &bull; <strong>Formula Bar:</strong> Type any JS math expression using <code>x</code> and <code>y</code>
+      </div>
+    </div>
+  </aside>
+
+  <main class="viewport">
+    <div class="formula-bar">
+      <span>z = f(x,y) =</span>
+      <input type="text" id="eqInput" value="1.5 * exp(-0.8 * (x*x + y*y))" />
+      <button id="plotBtn">Plot 3D</button>
+    </div>
+    <canvas id="studioCanvas"></canvas>
+  </main>
+
+  <aside class="inspector">
+    <div class="card">
+      <div class="section-title">Probe Coordinates</div>
+      <div class="slider-row">
+        <label>X Coordinate: <span id="lblX">0.50</span></label>
+        <input type="range" id="inX" min="-1.5" max="1.5" step="0.05" value="0.50">
+      </div>
+      <div class="slider-row" style="margin-bottom:0;">
+        <label>Y Coordinate: <span id="lblY">0.40</span></label>
+        <input type="range" id="inY" min="-1.5" max="1.5" step="0.05" value="0.40">
+      </div>
+    </div>
+
+    <div class="card" id="mathReadout"></div>
+    <div class="ai-box" id="aiInsight"></div>
+  </aside>
+</div>
+<script>
+(function() {
+  const canvas = document.getElementById("studioCanvas");
+  const ctx = canvas.getContext("2d");
+
+  let rotZ = -0.65, rotX = 0.62, zoom = 1.0;
+  let dragging = false, prev = { x: 0, y: 0 };
+  let px = 0.50, py = 0.40;
+  let modelName = "2D Thermal Hotspot";
+  let userFn = function(x, y) { return 1.5 * Math.exp(-0.8 * (x * x + y * y)); };
+
+  function compileFormula(expr) {
+    try {
+      const clean = expr.replace(/\^/g, "**");
+      const fn = new Function("x", "y", "with (Math) { return (" + clean + "); }");
+      const test = fn(0.5, 0.5);
+      if (typeof test === "number" && !isNaN(test)) {
+        userFn = fn;
+        updateAnalysis();
+      } else {
+        alert("Formula returned an invalid number. Try: sin(x) * cos(y)");
+      }
+    } catch (err) {
+      alert("Syntax error in formula: " + err.message);
+    }
+  }
+
+  function evalSafe(x, y) {
+    try {
+      const v = userFn(x, y);
+      return isFinite(v) ? Math.max(-3, Math.min(3, v)) : 0;
+    } catch (e) {
+      return 0;
+    }
+  }
+
+  function resize() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.max(300, rect.width) * dpr;
+    canvas.height = Math.max(300, rect.height) * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  canvas.addEventListener("mousedown", function(e) {
+    dragging = true;
+    prev = { x: e.clientX, y: e.clientY };
+  });
+  window.addEventListener("mouseup", function() { dragging = false; });
+  window.addEventListener("mousemove", function(e) {
+    if (!dragging) return;
+    rotZ += (e.clientX - prev.x) * 0.008;
+    rotX = Math.max(0.15, Math.min(1.45, rotX + (e.clientY - prev.y) * 0.008));
+    prev = { x: e.clientX, y: e.clientY };
+  });
+  canvas.addEventListener("wheel", function(e) {
+    e.preventDefault();
+    zoom = Math.max(0.55, Math.min(1.8, zoom - e.deltaY * 0.0008));
+  }, { passive: false });
+
+  function project(x, y, z) {
+    const dpr = window.devicePixelRatio || 1;
+    const w = canvas.width / dpr, h = canvas.height / dpr;
+    const scale = Math.min(w, h) * 0.19 * zoom;
+    const cz = Math.cos(rotZ), sz = Math.sin(rotZ);
+    const x1 = x * cz - y * sz, y1 = x * sz + y * cz;
+    const cx = Math.cos(rotX), sx = Math.sin(rotX);
+    const y2 = y1 * cx - z * sx, z2 = y1 * sx + z * cx;
+    return {
+      px: w * 0.5 + x1 * scale,
+      py: h * 0.55 + y2 * scale * 0.85 - z2 * scale * 0.35
+    };
+  }
+
+  function line3D(a, b, color, width) {
+    const p1 = project(a[0], a[1], a[2]);
+    const p2 = project(b[0], b[1], b[2]);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width || 1.5;
+    ctx.beginPath();
+    ctx.moveTo(p1.px, p1.py);
+    ctx.lineTo(p2.px, p2.py);
+    ctx.stroke();
+  }
+
+  function updateAnalysis() {
+    const h = 0.001;
+    const z0 = evalSafe(px, py);
+    const fx = (evalSafe(px + h, py) - evalSafe(px - h, py)) / (2 * h);
+    const fy = (evalSafe(px, py + h) - evalSafe(px, py - h)) / (2 * h);
+    const fxx = (evalSafe(px + h, py) - 2 * z0 + evalSafe(px - h, py)) / (h * h);
+    const fyy = (evalSafe(px, py + h) - 2 * z0 + evalSafe(px, py - h)) / (h * h);
+    const laplacian = fxx + fyy;
+    const gradMag = Math.hypot(fx, fy);
+
+    document.getElementById("mathReadout").innerHTML =
+      '<div class="section-title">Partial Derivative Solver</div>' +
+      '<div><strong>Surface Height z:</strong> ' + z0.toFixed(4) + '</div>' +
+      '<div style="color:#38bdf8;"><strong>&part;f/&part;x (X-Slope):</strong> ' + fx.toFixed(4) + '</div>' +
+      '<div style="color:#f43f5e;"><strong>&part;f/&part;y (Y-Slope):</strong> ' + fy.toFixed(4) + '</div>' +
+      '<div style="color:#10b981;"><strong>Gradient ||&nabla;f||:</strong> ' + gradMag.toFixed(4) + '</div>' +
+      '<div><strong>Laplacian &nabla;&sup2;f:</strong> ' + laplacian.toFixed(3) + '</div>';
+
+    let behavior = "near a flat critical zone";
+    if (gradMag > 0.8) {
+      behavior = "on a steep slope climbing toward (" + (fx >= 0 ? "+X" : "-X") + ", " + (fy >= 0 ? "+Y" : "-Y") + ")";
+    } else if (gradMag > 0.2) {
+      behavior = "on a moderate incline";
+    }
+
+    let concavity = "transition / saddle curvature";
+    if (laplacian < -0.5) concavity = "concave down (local peak / heat source)";
+    else if (laplacian > 0.5) concavity = "concave up (valley / heat sink)";
+
+    document.getElementById("aiInsight").innerHTML =
+      '<h4>Smart Engineering Interpretation</h4>' +
+      'At <strong>(' + px.toFixed(2) + ', ' + py.toFixed(2) + ')</strong> in <em>' + modelName + '</em>, the point lies ' + behavior + '. ' +
+      'Because &nabla;&sup2;f = ' + laplacian.toFixed(2) + ', the surface exhibits <strong>' + concavity + '</strong>.';
+  }
+  document.getElementById("plotBtn").onclick = function() {
+    modelName = "Custom Surface";
+    compileFormula(document.getElementById("eqInput").value);
+  };
+
+  document.querySelectorAll(".preset-btn").forEach(function(btn) {
+    btn.onclick = function() {
+      document.querySelectorAll(".preset-btn").forEach(function(b) { b.classList.remove("active"); });
+      btn.classList.add("active");
+      modelName = btn.dataset.name;
+      document.getElementById("eqInput").value = btn.dataset.eq;
+      compileFormula(btn.dataset.eq);
+    };
+  });
+
+  document.getElementById("inX").oninput = function(e) {
+    px = parseFloat(e.target.value);
+    document.getElementById("lblX").textContent = px.toFixed(2);
+    updateAnalysis();
+  };
+  document.getElementById("inY").oninput = function(e) {
+    py = parseFloat(e.target.value);
+    document.getElementById("lblY").textContent = py.toFixed(2);
+    updateAnalysis();
+  };
+
+  function render() {
+    const dpr = window.devicePixelRatio || 1;
+    const w = canvas.width / dpr, h = canvas.height / dpr;
+    ctx.clearRect(0, 0, w, h);
+
+    // 3D Coordinate Axes
+    line3D([-2, 0, 0], [2, 0, 0], "rgba(156,163,175,0.3)", 1);
+    line3D([0, -2, 0], [0, 2, 0], "rgba(156,163,175,0.3)", 1);
+    line3D([0, 0, -1.5], [0, 0, 2.0], "rgba(156,163,175,0.3)", 1);
+
+    // 3D Surface Mesh
+    const span = 1.7, steps = 22, step = (2 * span) / steps;
+    for (let i = 0; i < steps; i++) {
+      for (let j = 0; j < steps; j++) {
+        const x0 = -span + i * step, y0 = -span + j * step;
+        const x1 = x0 + step, y1 = y0 + step;
+        const z00 = evalSafe(x0, y0), z10 = evalSafe(x1, y0);
+        const z11 = evalSafe(x1, y1), z01 = evalSafe(x0, y1);
+        const p00 = project(x0, y0, z00), p10 = project(x1, y0, z10);
+        const p11 = project(x1, y1, z11), p01 = project(x0, y1, z01);
+        const avg = (z00 + z10 + z11 + z01) / 4;
+
+        ctx.fillStyle = avg >= 0 ? "rgba(56, 189, 248, 0.18)" : "rgba(168, 85, 247, 0.18)";
+        ctx.strokeStyle = "rgba(156, 163, 175, 0.22)";
+        ctx.lineWidth = 0.7;
+        ctx.beginPath();
+        ctx.moveTo(p00.px, p00.py);
+        ctx.lineTo(p10.px, p10.py);
+        ctx.lineTo(p11.px, p11.py);
+        ctx.lineTo(p01.px, p01.py);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    // Partial Tangent Vectors & Gradient Vector at (px, py)
+    const d = 0.001;
+    const z0 = evalSafe(px, py);
+    const fx = (evalSafe(px + d, py) - evalSafe(px - d, py)) / (2 * d);
+    const fy = (evalSafe(px, py + d) - evalSafe(px, py - d)) / (2 * d);
+    const len = 0.65;
+
+    line3D([px - len, py, z0 - fx * len], [px + len, py, z0 + fx * len], "#38bdf8", 3);
+    line3D([px, py - len, z0 - fy * len], [px, py + len, z0 + fy * len], "#f43f5e", 3);
+    line3D([px, py, z0], [px + fx * 0.5, py + fy * 0.5, z0 + (fx * fx + fy * fy) * 0.5], "#10b981", 3.5);
+
+    const pt = project(px, py, z0);
+    ctx.fillStyle = "#facc15";
+    ctx.beginPath();
+    ctx.arc(pt.px, pt.py, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    requestAnimationFrame(render);
+  }
+
+  updateAnalysis();
+  render();
+})();
+</script>
+</body>
+</html>
